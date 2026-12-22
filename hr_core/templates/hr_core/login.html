@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تسجيل الدخول | وزارة المالية</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Tahoma, Arial, sans-serif;
+            background: #f4f6f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .card {
+            width: 100%;
+            max-width: 460px;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+        .header {
+            background: #2b2f33;
+            color: #fff;
+            text-align: center;
+            padding: 18px;
+        }
+        .header h2 {
+            margin: 0 0 4px;
+            font-size: 22px;
+        }
+        .header p {
+            margin: 0;
+            font-size: 13px;
+            opacity: 0.85;
+        }
+        .body {
+            padding: 24px;
+        }
+        h3 {
+            margin: 0 0 18px;
+            text-align: center;
+            font-size: 20px;
+        }
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            padding: 12px 14px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            text-align: center;
+            font-size: 14px;
+        }
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            padding: 12px 14px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            text-align: center;
+            font-size: 14px;
+        }
+        .field {
+            margin-bottom: 14px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .btn {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            text-align: center;
+            text-decoration: none;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            border: none;
+        }
+        .btn-primary {
+            background: #0d6efd;
+            color: #fff;
+        }
+        .btn-secondary {
+            background: #2b2f33;
+            color: #fff;
+        }
+        .btn-outline {
+            background: #fff;
+            color: #198754;
+            border: 1px solid #198754;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="header">
+            <h2>وزارة المالية</h2>
+            <p>قطاع النظم والمعلومات</p>
+        </div>
+        <div class="body">
+            <h3>تسجيل الدخول</h3>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="{% if message.tags == 'success' %}alert-success{% else %}alert-error{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="field">
+                    <label for="username">اسم المستخدم</label>
+                    <input id="username" type="text" name="username" placeholder="أدخل الاسم أو الكود أو admin" required>
+                </div>
+                <div class="field">
+                    <label for="password">الرقم السري</label>
+                    <input id="password" type="password" name="password" placeholder="أدخل الرقم السري" required>
+                </div>
+                <button type="submit" class="btn btn-primary">دخول</button>
+            </form>
+
+            <a href="{% url 'login' %}" class="btn btn-secondary">الرجوع للشاشة الرئيسية</a>
+            <a href="{% url 'employee_register' %}" class="btn btn-outline">Register (تسجيل موظف جديد)</a>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوابة الموظف | {{ employee.full_name }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+</head>
+<body class="bg-light py-4">
+    {% with tab=active_tab|default:"profile" %}
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center bg-dark text-white p-3 rounded mb-4 gap-2">
+            <div>
+                <h5 class="mb-0 fw-bold">بوابة الموظف — {{ employee.full_name }}</h5>
+                <small class="text-light">{{ employee.job_title }} | {{ employee.department.name }}</small>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="?tab=profile" class="btn btn-sm {% if tab == 'profile' %}btn-primary{% else %}btn-outline-light{% endif %}">البيانات الأساسية</a>
+                <a href="?tab=vacations" class="btn btn-sm {% if tab == 'vacations' or tab == 'new-vacation' %}btn-success{% else %}btn-outline-light{% endif %}">الإجازات والمأموريات</a>
+                <a href="?tab=efficiency" class="btn btn-sm {% if tab == 'efficiency' %}btn-warning text-dark{% else %}btn-outline-light{% endif %}">الكفاءة التشغيلية</a>
+                <a href="{% url 'admin_logout' %}" class="btn btn-danger btn-sm">تسجيل خروج</a>
+            </div>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="إغلاق"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="row g-3 mb-4 text-center">
+            <div class="col-md-4">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body">
+                        <div class="text-muted small">الرصيد الحالي المتبقي (السنوي)</div>
+                        <div class="fs-3 fw-bold text-primary">{{ employee.current_vacation_balance }} يوم</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body">
+                        <div class="text-muted small">المعتمد سنة {{ current_year|default:"2026" }} (اعتيادي / عارضة)</div>
+                        <div class="fs-5 fw-bold text-dark">
+                            اعتيادي: {{ employee.current_year_annual_used|default:0 }} | عارضة: {{ employee.current_year_casual_used|default:0 }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body">
+                        <div class="text-muted small">متوسط الكفاءة التشغيلية</div>
+                        <div class="fs-3 fw-bold text-success">{{ avg_efficiency|default:0|floatformat:1 }}%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if tab == "profile" %}
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white fw-bold">البيانات الأساسية للموظف (للقراءة فقط)</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6"><label class="form-label small text-muted">الاسم الكامل</label><input type="text" class="form-control" value="{{ employee.full_name }}" readonly></div>
+                        <div class="col-md-6"><label class="form-label small text-muted">الرقم القومي</label><input type="text" class="form-control" value="{{ employee.national_id }}" readonly></div>
+                        <div class="col-md-6"><label class="form-label small text-muted">الرقم الوظيفي</label><input type="text" class="form-control" value="{{ employee.employee_code|default:'-' }}" readonly></div>
+                        <div class="col-md-6"><label class="form-label small text-muted">المسمى الوظيفي</label><input type="text" class="form-control" value="{{ employee.job_title }}" readonly></div>
+                        <div class="col-md-6"><label class="form-label small text-muted">الإدارة / القسم</label><input type="text" class="form-control" value="{{ employee.department.name }}" readonly></div>
+                        <div class="col-md-6"><label class="form-label small text-muted">تاريخ التعيين</label><input type="text" class="form-control" value="{{ employee.hire_date|default:'-' }}" readonly></div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        {% if tab == "vacations" %}
+            <div class="row g-3 mb-4 text-center">
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm bg-white"><div class="card-body"><div class="small text-muted">اعتيادي معتمد</div><div class="fs-4 fw-bold text-primary">{{ employee.current_year_annual_used|default:0 }} يوم</div></div></div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm bg-white"><div class="card-body"><div class="small text-muted">عارضة معتمد (حد 7)</div><div class="fs-4 fw-bold text-info">{{ employee.current_year_casual_used|default:0 }} يوم</div></div></div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm bg-white"><div class="card-body"><div class="small text-muted">إجازات مرضية (منفصل)</div><div class="fs-4 fw-bold text-warning">{{ employee.current_year_sick_used|default:0 }} يوم</div></div></div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm bg-white"><div class="card-body"><div class="small text-muted">مأموريات معتمدة (منفصل)</div><div class="fs-4 fw-bold text-secondary">{{ employee.current_year_mission_days|default:0 }} يوم</div></div></div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-success text-white fw-bold d-flex justify-content-between align-items-center">
+                    <span>سجل الإجازات والمأموريات — سنة {{ current_year|default:"2026" }}</span>
+                    <a href="?tab=new-vacation" class="btn btn-light btn-sm fw-bold">+ تسجيل طلب جديد</a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-sm text-center align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>النوع</th>
+                                    <th>من</th>
+                                    <th>إلى</th>
+                                    <th>الأيام</th>
+                                    <th>الحالة</th>
+                                    <th>ملاحظات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for v in current_vacations|default:vacations %}
+                                    <tr>
+                                        <td>
+                                            {% if v.vacation_type == 'annual' %}<span class="badge bg-primary">{{ v.get_vacation_type_display }}</span>
+                                            {% elif v.vacation_type == 'casual' %}<span class="badge bg-info text-dark">{{ v.get_vacation_type_display }}</span>
+                                            {% elif v.vacation_type == 'sick' %}<span class="badge bg-warning text-dark">{{ v.get_vacation_type_display }}</span>
+                                            {% else %}<span class="badge bg-secondary">{{ v.get_vacation_type_display }}</span>{% endif %}
+                                        </td>
+                                        <td>{{ v.start_date }}</td>
+                                        <td>{{ v.end_date }}</td>
+                                        <td>{{ v.days_count }}</td>
+                                        <td>
+                                            {% if v.status == 'approved' %}<span class="badge bg-success">معتمدة</span>
+                                            {% elif v.status == 'rejected' %}<span class="badge bg-danger">مرفوضة</span>
+                                            {% else %}<span class="badge bg-warning text-dark">قيد المراجعة</span>{% endif %}
+                                        </td>
+                                        <td>{{ v.notes|default:"-" }}</td>
+                                    </tr>
+                                {% empty %}
+                                    <tr><td colspan="6" class="text-muted">لا توجد طلبات مسجلة في السنة الحالية.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        {% if tab == "new-vacation" %}
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-info text-dark fw-bold">تسجيل طلب جديد (إجازة / مأمورية)</div>
+                <div class="card-body">
+                    <form method="post" action="{% url 'submit_vacation' %}">
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">نوع الطلب *</label>
+                                <select name="vacation_type" class="form-select" required>
+                                    <option value="annual">إجازة اعتيادية (تُخصم من الرصيد)</option>
+                                    <option value="casual">إجازة عارضة (تُخصم - حد 2 يوم متتالي / 7 سنوياً)</option>
+                                    <option value="sick">إجازة مرضية (عدّاد منفصل بدون خصم سنوي)</option>
+                                    <option value="mission">مأمورية (عدّاد منفصل بدون خصم سنوي)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">تاريخ البداية *</label>
+                                <input type="date" name="start_date" class="form-control" value="{{ today_str|default:'2026-12-22' }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">تاريخ النهاية *</label>
+                                <input type="date" name="end_date" class="form-control" value="{{ today_str|default:'2026-12-22' }}" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">ملاحظات (اختياري)</label>
+                                <input type="text" name="notes" class="form-control" placeholder="السبب أو جهة المأمورية">
+                            </div>
+                            <div class="col-12 d-flex gap-2">
+                                <button type="submit" class="btn btn-success fw-bold">إرسال الطلب للمراجعة</button>
+                                <a href="?tab=vacations" class="btn btn-outline-secondary">العودة للسجل</a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        {% endif %}
+
+        {% if tab == "efficiency" %}
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-warning text-dark fw-bold">الكفاءة التشغيلية — إدخال نسبة التنفيذ اليومية</div>
+                <div class="card-body">
+                    <form method="post" action="{% url 'submit_efficiency' %}">
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">تاريخ اليوم *</label>
+                                <input type="date" name="work_date" class="form-control" value="{{ today_str|default:'2026-12-22' }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">العمل / المهمة *</label>
+                                <input type="text" name="task_title" class="form-control" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">نسبة التنفيذ (%) *</label>
+                                <input type="number" name="completion_percentage" min="0" max="100" class="form-control" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">ملاحظات</label>
+                                <textarea name="daily_notes" rows="2" class="form-control"></textarea>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-dark fw-bold">حفظ نسبة التنفيذ</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-dark text-white fw-bold">سجل الكفاءة التشغيلية</div>
+                <div class="card-body p-0">
+                    <table class="table table-striped mb-0 text-center align-middle">
+                        <thead class="table-light"><tr><th>التاريخ</th><th>المهمة</th><th>النسبة</th><th>ملاحظات</th></tr></thead>
+                        <tbody>
+                            {% for log in efficiency_logs %}
+                                <tr><td>{{ log.work_date }}</td><td>{{ log.task_title }}</td><td><span class="badge bg-primary">{{ log.completion_percentage }}%</span></td><td>{{ log.daily_notes|default:"-" }}</td></tr>
+                            {% empty %}
+                                <tr><td colspan="4" class="text-muted py-3">لم يتم إدخال نسب تنفيذ يومية بعد.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+    {% endwith %}
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

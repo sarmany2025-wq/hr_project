@@ -1,0 +1,39 @@
+{% extends "admin/change_list.html" %}
+
+{% block object-tools-items %}
+  <li>
+    <button type="button" class="button" onclick="openReportsModal()" style="background:#1f4e78;color:#fff;">
+      التقارير التنفيذية
+    </button>
+  </li>
+  {{ block.super }}
+{% endblock %}
+
+{% block content %}
+  {{ block.super }}
+
+  <div id="reportsModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center;">
+    <div style="background:#fff;width:92%;max-width:1100px;height:85vh;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.3);">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#1f4e78;color:#fff;">
+        <strong>التقارير التنفيذية</strong>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <a href="{{ reports_url }}?export=xlsx" style="background:#2e7d32;color:#fff;padding:5px 10px;border-radius:4px;text-decoration:none;">تصدير Excel</a>
+          <a href="{{ reports_url }}?export=csv" style="background:#455a64;color:#fff;padding:5px 10px;border-radius:4px;text-decoration:none;">تصدير CSV</a>
+          <button type="button" onclick="closeReportsModal()" style="background:#c62828;color:#fff;border:none;padding:5px 10px;border-radius:4px;cursor:pointer;">إغلاق</button>
+        </div>
+      </div>
+      <iframe id="reportsFrame" src="" style="flex:1;border:0;width:100%;"></iframe>
+    </div>
+  </div>
+
+  <script>
+    function openReportsModal() {
+      document.getElementById("reportsFrame").src = "{{ reports_url }}";
+      document.getElementById("reportsModal").style.display = "flex";
+    }
+    function closeReportsModal() {
+      document.getElementById("reportsModal").style.display = "none";
+      document.getElementById("reportsFrame").src = "";
+    }
+  </script>
+{% endblock %}

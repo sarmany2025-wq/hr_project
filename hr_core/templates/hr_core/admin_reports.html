@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>تقارير الإدارة</title>
+    <style>
+        body { font-family: Tahoma, Arial, sans-serif; margin: 20px; background: #f8f9fa; color: #222; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 16px; }
+        .tabs a { padding: 8px 14px; text-decoration: none; background: #e9ecef; color: #222; border-radius: 6px; }
+        .tabs a.active { background: #0d6efd; color: #fff; }
+        .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; background: #fff; padding: 12px; border-radius: 8px; }
+        .filters input, .filters select, .filters button { padding: 6px 10px; }
+        .actions { display: flex; gap: 8px; margin-bottom: 14px; align-items: center; }
+        .summary { margin-bottom: 12px; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; background: #fff; }
+        th, td { border: 1px solid #dee2e6; padding: 8px; text-align: right; }
+        th { background: #f1f3f5; }
+        @media print { .no-print { display: none !important; } body { background: #fff; margin: 0; } }
+    </style>
+</head>
+<body{% if print_mode %} onload="window.print()"{% endif %}>
+    <h2>تقارير الإدارة (قراءة فقط)</h2>
+
+    <div class="tabs no-print">
+        <a href="?tab=efficiency" class="{% if active_tab == 'efficiency' %}active{% endif %}">الكفاءة التشغيلية</a>
+        <a href="?tab=vacations" class="{% if active_tab == 'vacations' %}active{% endif %}">الإجازات والمأموريات</a>
+        <a href="?tab=employees" class="{% if active_tab == 'employees' %}active{% endif %}">الموظفون</a>
+    </div>
+
+    <form method="get" class="filters no-print">
+        <input type="hidden" name="tab" value="{{ active_tab }}">
+        <input type="text" name="q" value="{{ filters.q }}" placeholder="بحث بالاسم / الرقم القومي / الكود">
+
+        <select name="department">
+            <option value="">كل الإدارات</option>
+            {% for dept in departments %}
+                <option value="{{ dept.id }}" {% if filters.department == dept.id|stringformat:"s" %}selected{% endif %}>{{ dept.name }}</option>
+            {% endfor %}
+        </select>
+
+        {% if active_tab == 'vacations' %}
+            <select name="vacation_type">
+                <option value="">كل الأنواع</option>
+                <option value="annual" {% if filters.vacation_type == 'annual' %}selected{% endif %}>إجازة اعتيادية</option>
+                <option value="casual" {% if filters.vacation_type == 'casual' %}selected{% endif %}>إجازة عارضة</option>
+                <option value="sick" {% if filters.vacation_type == 'sick' %}selected{% endif %}>إجازة مرضية</option>
+                <option value="mission" {% if filters.vacation_type == 'mission' %}selected{% endif %}>مأمورية</option>
+            </select>
+        {% endif %}
+
+        {% if active_tab != 'efficiency' %}
+            <select name="status">
+                <option value="">كل الحالات</option>
+                <option value="pending" {% if filters.status == 'pending' %}selected{% endif %}>قيد المراجعة</option>
+                <option value="approved" {% if filters.status == 'approved' %}selected{% endif %}>معتمد / معتمدة</option>
+                <option value="rejected" {% if filters.status == 'rejected' %}selected{% endif %}>مرفوض / مرفوضة</option>
+            </select>
+        {% endif %}
+
+        {% if active_tab != 'employees' %}
+            <label>من: <input type="date" name="date_from" value="{{ filters.date_from }}"></label>
+            <label>إلى: <input type="date" name="date_to" value="{{ filters.date_to }}"></label>
+        {% endif %}
+
+        <button type="submit">تطبيق</button>
+        <a href="?tab={{ active_tab }}">إعادة ضبط</a>
+    </form>
+
+    <div class="actions no-print">
+        <a href="?tab={{ active_tab }}&q={{ filters.q }}&department={{ filters.department }}&vacation_type={{ filters.vacation_type }}&status={{ filters.status }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&export=csv">تصدير CSV / Excel</a>
+        <button type="button" onclick="window.print()">طباعة</button>
+        <a href="{% url 'admin_dashboard' %}">العودة للوحة الإدارة</a>
+    </div>
+
+    {% if active_tab == 'efficiency' %}
+        <div class="summary">
+            عدد السجلات: {{ efficiency_logs|length }}
+            {% if avg_efficiency is not None %}| متوسط نسبة التنفيذ: {{ avg_efficiency|floatformat:1 }}%{% endif %}
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>الموظف</th>
+                    <th>الرقم القومي</th>
+                    <th>الإدارة</th>
+                    <th>التاريخ</th>
+                    <th>المهمة</th>
+                    <th>نسبة التنفيذ (%)</th>
+                    <th>ملاحظات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in efficiency_logs %}
+                    <tr>
+                        <td>{{ log.employee.full_name }}</td>
+                        <td>{{ log.employee.national_id }}</td>
+                        <td>{{ log.employee.department.name }}</td>
+                        <td>{{ log.work_date }}</td>
+                        <td>{{ log.task_title }}</td>
+                        <td>{{ log.completion_percentage }}%</td>
+                        <td>{{ log.daily_notes }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7">لا توجد سجلات مطابقة.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% elif active_tab == 'vacations' %}
+        <div class="summary">عدد السجلات: {{ vacations|length }}</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>الموظف</th>
+                    <th>الرقم القومي</th>
+                    <th>الإدارة</th>
+                    <th>النوع</th>
+                    <th>من</th>
+                    <th>إلى</th>
+                    <th>الأيام</th>
+                    <th>الحالة</th>
+                    <th>ملاحظات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in vacations %}
+                    <tr>
+                        <td>{{ v.employee.full_name }}</td>
+                        <td>{{ v.employee.national_id }}</td>
+                        <td>{{ v.employee.department.name }}</td>
+                        <td>{{ v.get_vacation_type_display }}</td>
+                        <td>{{ v.start_date }}</td>
+                        <td>{{ v.end_date }}</td>
+                        <td>{{ v.days_count }}</td>
+                        <td>{{ v.get_status_display }}</td>
+                        <td>{{ v.notes }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="9">لا توجد سجلات مطابقة.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <div class="summary">عدد الموظفين: {{ employees|length }}</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>الاسم الكامل</th>
+                    <th>الرقم القومي</th>
+                    <th>الرقم الوظيفي</th>
+                    <th>المسمى الوظيفي</th>
+                    <th>الإدارة</th>
+                    <th>الموبايل</th>
+                    <th>الرصيد المتبقي</th>
+                    <th>الحالة</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in employees %}
+                    <tr>
+                        <td>{{ e.full_name }}</td>
+                        <td>{{ e.national_id }}</td>
+                        <td>{{ e.employee_code|default:"-" }}</td>
+                        <td>{{ e.job_title }}</td>
+                        <td>{{ e.department.name }}</td>
+                        <td>{{ e.phone }}</td>
+                        <td>{{ e.current_vacation_balance }}</td>
+                        <td>{{ e.get_approval_status_display }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="8">لا توجد سجلات مطابقة.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>قائمة الموظفين - نظام الموارد البشرية</title>
+    <style>
+        body {
+            font-family: Tahoma, Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 30px;
+            color: #222;
+        }
+        .container {
+            max-width: 1150px;
+            margin: auto;
+            background: #fff;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+        h1 {
+            margin-top: 0;
+            color: #1f3c88;
+            font-size: 24px;
+            border-bottom: 2px solid #eef2f7;
+            padding-bottom: 12px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #dce2ea;
+            padding: 10px 12px;
+            text-align: right;
+        }
+        th {
+            background-color: #1f3c88;
+            color: #fff;
+            font-weight: bold;
+        }
+        tr:nth-child(even) {
+            background-color: #f9fbff;
+        }
+        .badge-active {
+            color: #155724;
+            background-color: #d4edda;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        .badge-inactive {
+            color: #721c24;
+            background-color: #f8d7da;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        .empty {
+            text-align: center;
+            padding: 25px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>قائمة الموظفين</h1>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>الرقم الوظيفي</th>
+                    <th>الاسم بالكامل</th>
+                    <th>المسمى الوظيفي</th>
+                    <th>الإدارة</th>
+                    <th>الراتب الأساسي</th>
+                    <th>رصيد الإجازات الحالي</th>
+                    <th>رصيد الإجازات المرحّلة</th>
+                    <th>الحالة</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in employees %}
+                <tr>
+                    <td>{{ emp.employee_code }}</td>
+                    <td>{{ emp.full_name }}</td>
+                    <td>{{ emp.job_title }}</td>
+                    <td>{{ emp.department.name }}</td>
+                    <td>{{ emp.basic_salary }}</td>
+                    <td>{{ emp.current_vacation_balance }}</td>
+                    <td>{{ emp.carried_over_vacation }}</td>
+                    <td>
+                        {% if emp.is_active %}
+                            <span class="badge-active">على رأس العمل</span>
+                        {% else %}
+                            <span class="badge-inactive">غير نشط</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="empty">لا توجد بيانات موظفين مسجلة حتى الآن.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>
