@@ -10,7 +10,26 @@
         .tabs a.active { background: #0d6efd; color: #fff; }
         .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; background: #fff; padding: 12px; border-radius: 8px; }
         .filters input, .filters select, .filters button { padding: 6px 10px; }
-        .actions { display: flex; gap: 8px; margin-bottom: 14px; align-items: center; }
+        .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+        .actions form { margin: 0; }
+        .btn-export, .btn-csv, .btn-action {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-export { background: #198754; color: #fff; }
+        .btn-export:hover { background: #157347; }
+        .btn-csv { background: #6c757d; color: #fff; }
+        .btn-csv:hover { background: #5c636a; }
+        .btn-action { background: #0d6efd; color: #fff; }
+        .btn-action:hover { background: #0b5ed7; }
+        .btn-secondary-link { background: #e9ecef; color: #222; }
+        .btn-secondary-link:hover { background: #dde2e6; }
         .summary { margin-bottom: 12px; font-weight: bold; }
         table { width: 100%; border-collapse: collapse; background: #fff; }
         th, td { border: 1px solid #dee2e6; padding: 8px; text-align: right; }
@@ -67,9 +86,32 @@
     </form>
 
     <div class="actions no-print">
-        <a href="?tab={{ active_tab }}&q={{ filters.q }}&department={{ filters.department }}&vacation_type={{ filters.vacation_type }}&status={{ filters.status }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&export=csv">تصدير CSV / Excel</a>
-        <button type="button" onclick="window.print()">طباعة</button>
-        <a href="{% url 'admin_dashboard' %}">العودة للوحة الإدارة</a>
+        <form method="get">
+            <input type="hidden" name="tab" value="{{ active_tab }}">
+            <input type="hidden" name="q" value="{{ filters.q }}">
+            <input type="hidden" name="department" value="{{ filters.department }}">
+            <input type="hidden" name="vacation_type" value="{{ filters.vacation_type }}">
+            <input type="hidden" name="status" value="{{ filters.status }}">
+            <input type="hidden" name="date_from" value="{{ filters.date_from }}">
+            <input type="hidden" name="date_to" value="{{ filters.date_to }}">
+            <input type="hidden" name="export" value="excel">
+            <button type="submit" class="btn-export">تصدير Excel (.xlsx)</button>
+        </form>
+
+        <form method="get">
+            <input type="hidden" name="tab" value="{{ active_tab }}">
+            <input type="hidden" name="q" value="{{ filters.q }}">
+            <input type="hidden" name="department" value="{{ filters.department }}">
+            <input type="hidden" name="vacation_type" value="{{ filters.vacation_type }}">
+            <input type="hidden" name="status" value="{{ filters.status }}">
+            <input type="hidden" name="date_from" value="{{ filters.date_from }}">
+            <input type="hidden" name="date_to" value="{{ filters.date_to }}">
+            <input type="hidden" name="export" value="csv">
+            <button type="submit" class="btn-csv">تصدير CSV</button>
+        </form>
+
+        <button type="button" class="btn-action" onclick="window.print()">طباعة</button>
+        <a href="{% url 'admin_dashboard' %}" class="btn-action btn-secondary-link">العودة للوحة الإدارة</a>
     </div>
 
     {% if active_tab == 'efficiency' %}

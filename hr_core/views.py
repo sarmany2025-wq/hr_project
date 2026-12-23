@@ -1,5 +1,6 @@
 import csv
 from datetime import date
+from io import BytesIO
 
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
@@ -9,6 +10,9 @@ from django.db import transaction
 from django.db.models import Avg, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
 
 from .models import Department, Employee, OperationalEfficiencyLog, VacationRecord
 
@@ -383,7 +387,7 @@ def admin_reports(request):
         vacations_qs = vacations_qs.filter(status=status)
         employees_qs = employees_qs.filter(approval_status=status)
 
-    if export in ("csv", "excel"):
+    if export == "csv":
         response = HttpResponse(content_type="text/csv; charset=utf-8-sig")
         filename = f"report_{tab}_{date.today().isoformat()}.csv"
         response["Content-Disposition"] = f'attachment; filename="{filename}"'
@@ -449,6 +453,111 @@ def admin_reports(request):
                         log.daily_notes,
                     ]
                 )
+        return response
+
+    if export == "excel":
+        wb = Workbook()
+        ws = wb.active
+        ws.views.sheetView[0].rightToLeft = True
+
+        header_fill = PatternFill(start_color="1F4E78", end_color="1F4E78", fill_type="solid")
+        header_font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+        cell_font = Font(name="Calibri", size=11)
+        header_align = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        cell_align = Alignment(horizontal="right", vertical="center", wrap_text=True)
+
+        if tab == "vacations":
+            ws.title = "الإجازات والمأموريات"
+            headers = ["الموظف", "الرقم القومي", "الإدارة", "النوع", "من", "إلى", "الأيام", "الحالة", "ملاحظات"]
+            rows = [
+                [
+                    v.employee.full_name,
+                    v.employee.national_id,
+                    v.employee.department.name if v.employee.department else "",
+                    v.get_vacation_type_display(),
+                    v.start_date.isoformat() if v.start_date else "",
+                    v.end_date.isoformat() if v.end_date else "",
+                    v.days_count,
+                    v.get_status_display(),
+                    v.notes or "",
+                ]
+                for v in vacations_qs
+            ]
+        elif tab == "employees":
+            ws.title = "الموظفون"
+            headers = [
+                "الاسم الكامل",
+                "الرقم القومي",
+                "الرقم الوظيفي",
+                "المسمى الوظيفي",
+                "الإدارة",
+                "الموبايل",
+                "الرصيد المتبقي",
+                "الحالة",
+            ]
+            rows = [
+                [
+                    e.full_name,
+                    e.national_id,
+                    e.employee_code or "",
+                    e.job_title,
+                    e.department.name if e.department else "",
+                    e.phone or "",
+                    e.current_vacation_balance,
+                    e.get_approval_status_display(),
+                ]
+                for e in employees_qs
+            ]
+        else:
+            ws.title = "الكفاءة التشغيلية"
+            headers = ["الموظف", "الرقم القومي", "الإدارة", "التاريخ", "المهمة", "نسبة التنفيذ (%)", "ملاحظات"]
+            rows = [
+                [
+                    log.employee.full_name,
+                    log.employee.national_id,
+                    log.employee.department.name if log.employee.department else "",
+                    log.work_date.isoformat() if log.work_date else "",
+                    log.task_title,
+                    log.completion_percentage,
+                    log.daily_notes or "",
+                ]
+                for log in efficiency_qs
+            ]
+
+        ws.append(headers)
+        for col_idx in range(1, len(headers) + 1):
+            cell = ws.cell(row=1, column=col_idx)
+            cell.fill = header_fill
+            cell.font = header_font
+            cell.alignment = header_align
+        ws.row_dimensions[1].height = 24
+
+        for row in rows:
+            ws.append(row)
+            current_row = ws.max_row
+            for col_idx in range(1, len(headers) + 1):
+                cell = ws.cell(row=current_row, column=col_idx)
+                cell.font = cell_font
+                cell.alignment = cell_align
+
+        for col_idx in range(1, len(headers) + 1):
+            col_letter = get_column_letter(col_idx)
+            max_len = max(
+                len(str(ws.cell(row=r, column=col_idx).value or ""))
+                for r in range(1, ws.max_row + 1)
+            )
+            ws.column_dimensions[col_letter].width = min(max(max_len + 4, 14), 45)
+
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+
+        filename = f"report_{tab}_{date.today().isoformat()}.xlsx"
+        response = HttpResponse(
+            output.getvalue(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
         return response
 
     avg_efficiency = efficiency_qs.aggregate(avg=Avg("completion_percentage"))["avg"]
